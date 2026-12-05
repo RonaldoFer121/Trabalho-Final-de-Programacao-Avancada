@@ -1,13 +1,16 @@
 
 from datetime import date
 from typing import Optional
+from pydantic import Field as PyField
 
 from sqlmodel import Field, SQLModel
+
+isbn_pattern = r"^(\d{10}|\d{13})$"
 
 class LivroBase(SQLModel):
     titulo: str 
     autor: str
-    isbn: str | None = None
+    isbn: str | None = PyField(default= None,  pattern=isbn_pattern)
     titulo: str = Field(index = True)
     ano_publicacao: int | None = None
 
@@ -24,6 +27,6 @@ class LivroCreate(LivroBase):
 class LivroUpdate(LivroBase):
     titulo : str | None = None
     autor : str | None = None
-    isbn : str | None = None
+    isbn : str | None = PyField(default= None, pattern= isbn_pattern)
     titulo : str | None = None
     ano_publicacao : int | None = None

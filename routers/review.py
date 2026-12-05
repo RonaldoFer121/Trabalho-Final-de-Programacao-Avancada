@@ -6,6 +6,7 @@ from sqlmodel import select
 
 from database import SessionDep
 from models.avaliacoes import Review, ReviewCreate, ReviewPublic, ReviewUpdate
+from models.livro import Livro
 
 
 
@@ -13,7 +14,7 @@ router = APIRouter(prefix= "/review", tags=["Avaliação"])
 
 @router.post("/", response_model= ReviewPublic)
 async def criar_review(review: ReviewCreate, session: SessionDep):
-    if not session.get(review.livro_id):
+    if not session.get(Livro, review.livro_id):
         raise HTTPException(status_code=404, detail="Livro não encontrado")
     db_review = Review.model_validate(review)
     session.add(db_review)
@@ -24,8 +25,9 @@ async def criar_review(review: ReviewCreate, session: SessionDep):
 @router.get("/", response_model= list[ReviewPublic])
 async def ler_reviews( session: SessionDep, livro_id: int | None = None, offset: int = 0, limit: Annotated[int, Query(le=100)] = 100):
     lista = select(Review)
-    if livro_id is not None:
-        lista = lista.where(Review.livro_id == livro_id)
+    if not livro_id:
+        raise HTTPException(status_code=404 , detail="Livro nao encontrado")
+    lista = lista.where(Review.livro_id == livro_id)
     reviews = session.exec(lista)
     return reviews
 
