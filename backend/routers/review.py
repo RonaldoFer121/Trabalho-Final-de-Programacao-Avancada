@@ -12,33 +12,32 @@ from models.livro import Livro
 
 router = APIRouter(prefix= "/review", tags=["Avaliação"])
 
-@router.post("/", response_model= ReviewPublic)
+@router.post("/", response_model=ReviewPublic, status_code=201)
 async def criar_review(review: ReviewCreate, session: SessionDep):
     if not session.get(Livro, review.livro_id):
-        raise HTTPException(status_code=404, detail="Livro não encontrado")
+        raise HTTPException(status_code = 404, detail = "Livro não encontrado")
     db_review = Review.model_validate(review)
     session.add(db_review)
     session.commit()
     session.refresh(db_review)
     return db_review
 
-@router.get("/", response_model= list[ReviewPublic])
-async def ler_reviews( session: SessionDep, livro_id: int | None = None, offset: int = 0, limit: Annotated[int, Query(le=100)] = 100):
+@router.get("/", response_model=list[ReviewPublic])
+async def ler_reviews( session: SessionDep, livro_id: int | None = None):
     lista = select(Review)
-    if not livro_id:
-        raise HTTPException(status_code=404 , detail="Livro nao encontrado")
-    lista = lista.where(Review.livro_id == livro_id)
-    reviews = session.exec(lista)
+    if livro_id is not None:
+        lista = lista.where(Review.livro_id == livro_id)
+    reviews = session.exec(lista).all()
     return reviews
 
-@router.get("/{review_id}", response_model= ReviewPublic)
+@router.get("/{review_id}", response_model=ReviewPublic)
 async def ler_review(review_id: int, session: SessionDep ):
     review = session.get(Review, review_id)
     if not review:
         raise HTTPException(status_code= 404, detail= "A avaliação nao foi encontrada")
     return review
 
-@router.patch("/{review_id}", response_model= ReviewPublic)
+@router.patch("/{review_id}", response_model=ReviewPublic)
 async def atualizar_review(review_id: int, review: ReviewUpdate, session: SessionDep):
     review_db = session.get(Review, review_id)
     if not review_db:

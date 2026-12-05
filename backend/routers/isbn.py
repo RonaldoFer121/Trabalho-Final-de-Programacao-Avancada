@@ -9,7 +9,7 @@ router = APIRouter(prefix= "/livro", tags=["ISBN"])
 
 @router.get("/buscar_isbn/{isbn}")
 async def buscar_isbn(isbn: Annotated[str, Path(pattern=isbn_pattern)] ):
-    url = f"https://openlibrary.org/search.json"
+    url = "https://openlibrary.org/search.json"
     parametros = {"isbn": isbn, "fields": "title,author_name,first_publish_year,number_of_pages_median,cover_i"}
     try:
         async with httpx.AsyncClient(timeout= 15) as client:
@@ -19,7 +19,7 @@ async def buscar_isbn(isbn: Annotated[str, Path(pattern=isbn_pattern)] ):
     except httpx.RequestError:
         raise HTTPException(status_code= 502, detail= "Não foi possivel acessar a Open Library")
     if resposta.status_code != 200:
-        raise HTTPException(status_code= 502, detail="A Open Library Responde com erro")
+        raise HTTPException(status_code= 502, detail= "A Open Library respondeu com erro")
 
     dados = resposta.json()
     if dados["numFound"] == 0:

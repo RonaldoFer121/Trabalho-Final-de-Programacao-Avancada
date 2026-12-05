@@ -1,9 +1,6 @@
-
 from fastapi import APIRouter
 from sqlmodel import func, select
-
 from database import SessionDep
-from models import avaliacoes
 from models.avaliacoes import Review
 
 

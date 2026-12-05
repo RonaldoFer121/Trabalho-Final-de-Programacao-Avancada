@@ -1,14 +1,6 @@
-from datetime import date
-from typing import Annotated, Optional
-from fastapi import Depends, FastAPI, HTTPException, Query
-from sqlalchemy import create_engine
-from sqlmodel import SQLModel, Session, Field, select
-
+from fastapi import FastAPI
 from database import SessionDep, create_db_and_tables
-from models.livro import Livro, LivroCreate, LivroPublic, LivroUpdate
-
 from routers import grafico, livro, review, isbn
-
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()

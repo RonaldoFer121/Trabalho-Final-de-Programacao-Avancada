@@ -1,41 +1,37 @@
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Path, Query
-import httpx
+from fastapi import APIRouter, HTTPException, Query
 from sqlmodel import select
-from pydantic import Field as PyField
-
 
 from database import SessionDep
 from models.avaliacoes import Review
 from models.livro import Livro, LivroCreate, LivroPublic, LivroUpdate
 
-
 router = APIRouter(prefix="/livro", tags=["Livros"])
 
-@router.post("/")
+@router.post("/", response_model= LivroPublic, status_code= 201)
 async def criar_livro(livro : LivroCreate, session : SessionDep):
     if livro.isbn is not None:
         consulta = select(Livro).where(Livro.isbn == livro.isbn)
         isbn =  session.exec(consulta).first()
         if isbn is not None:
-            raise HTTPException(status_code=409, detail="ISBN já cadastrado")
+            raise HTTPException(status_code= 409, detail= "ISBN já cadastrado")
     db_livro = Livro.model_validate(livro)
     session.add(db_livro)
     session.commit()
     session.refresh(db_livro)
     return db_livro
 
-@router.get("/", response_model=list[LivroPublic])
-async def ler_livros(session : SessionDep, offset: int = 0, limit: Annotated[int, Query(le=100)] = 100):
+@router.get("/", response_model= list[LivroPublic])
+async def ler_livros(session : SessionDep):
     livros = session.exec(select(Livro)).all()
     return livros
 
-@router.get("/{livro_id}", response_model=LivroPublic)
+@router.get("/{livro_id}", response_model= LivroPublic)
 async def Ler_livro(livro_id: int, session: SessionDep):
     livro = session.get(Livro, livro_id)
     if not livro:
-        raise HTTPException(status_code=404, detail="Livro não encontrado")
+        raise HTTPException(status_code= 404, detail="Livro não encontrado")
     return livro
 
 @router.patch("/{livro_id}", response_model=LivroPublic)
