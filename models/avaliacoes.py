@@ -8,12 +8,12 @@ class ReviewBase(SQLModel):
 
 class Review(ReviewBase, table = True):
     __tablename__ = "avaliações"
-    id : int = Field(primary_key= True)
+    review_id : int | None = Field(default= None, primary_key= True)
     data: date = Field(default_factory= date.today)
     livro_id: int = Field(foreign_key= "livros.livro_id")
 
 class ReviewPublic(ReviewBase):
-    id: int
+    review_id: int
     data: date
     livro_id: int
 

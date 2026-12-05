@@ -1,7 +1,10 @@
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query
 from sqlmodel import select
 
 from database import SessionDep
+from models.avaliacoes import Review
 from models.livro import Livro, LivroCreate, LivroPublic, LivroUpdate
 
 
@@ -16,7 +19,7 @@ async def criar_livro(livro : LivroCreate, session : SessionDep):
     return db_livro
 
 @router.get("/", response_model=list[LivroPublic])
-async def ler_livros(session : SessionDep):
+async def ler_livros(session : SessionDep, offset: int = 0, limit: Annotated[int, Query(le=100)] = 100):
     livros = session.exec(select(Livro)).all()
     return livros
 
@@ -44,6 +47,11 @@ async def deletar_livro(livro_id : int, session: SessionDep):
     livro = session.get(Livro, livro_id)
     if not livro:
         raise HTTPException(status_code=404, detail="Livro não encontrado")
+    lista = select(Review).where(Review.livro_id == livro_id)
+    reviews = session.exec(lista).all()
+    for review in reviews:
+        session.delete(review)
+    
     session.delete(livro)
     session.commit()
     return {"ok": True}
