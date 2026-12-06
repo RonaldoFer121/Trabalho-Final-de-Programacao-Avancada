@@ -1,122 +1,169 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState, type FormEvent } from "react";
+import Avaliacoes from "./avaliacoes";
+
+type Livro = {
+  livro_id: number;
+  titulo: string;
+  autor: string;
+  isbn: string | null;
+  ano_publicacao: number | null;
+};
+
+const URL_LIVROS = "http://127.0.0.1:8000/livro/";
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [livros, setLivros] = useState<Livro[]>([]);
+  const [titulo, setTitulo] = useState("");
+  const [autor, setAutor] = useState("");
+  const [isbn, setIsbn] = useState("");
+  const [ano, setAno] = useState("");
+  const [erro, setErro] = useState("");
+  const [editandoId, setEditandoId] = useState<number | null>(null);
+  const [capa, setCapa] = useState<string | null>(null);
+  const [buscando, setBuscando] = useState(false);
+  const [livroSelecionado, setLivroSelecionado] = useState<Livro | null>(null);
+
+  function carregarLivros() {
+    fetch(URL_LIVROS)
+      .then((res) => res.json())
+      .then((dados) => setLivros(dados));
+  }
+
+  useEffect(() => {
+    carregarLivros();
+  }, []);
+
+  async function salvar(e: FormEvent) {
+    e.preventDefault();
+    setErro("");
+  
+    const corpo = {
+      titulo,
+      autor,
+      isbn: isbn || null,
+      ano_publicacao: ano ? Number(ano) : null,
+    };
+
+    const url = editandoId !== null ? `${URL_LIVROS}${editandoId}` : URL_LIVROS;
+    const metodo = editandoId !== null ? "PATCH" : "POST";
+
+    const res = await fetch(url, {
+      method: metodo,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(corpo),
+    });
+
+    if (!res.ok) {
+      setErro(res.status === 409 ? "ISBN já cadastrado" : "Dados inválidos");
+      return;
+    }
+
+    limparFormulario();
+    carregarLivros();
+  }
+  
+  async function excluir(id: number) {
+    if (!confirm("Excluir este livro e as avaliações dele?")) return;
+
+    await fetch(`${URL_LIVROS}${id}`, { method: "DELETE" });
+    if (livroSelecionado?.livro_id === id) setLivroSelecionado(null);
+    carregarLivros();
+  }
+  
+  function limparFormulario() {
+    setEditandoId(null);
+    setTitulo("");
+    setAutor("");
+    setIsbn("");
+    setAno("");
+    setErro("");
+    setCapa(null)
+  }
+
+  function editar(livro: Livro) {
+    setEditandoId(livro.livro_id);
+    setTitulo(livro.titulo);
+    setAutor(livro.autor);
+    setIsbn(livro.isbn ?? "");
+    setAno(livro.ano_publicacao != null ? String(livro.ano_publicacao) : "");
+  }
+  async function buscarIsbn() {
+    if (!isbn) return;
+    setErro("");
+    setBuscando(true);
+
+    let res: Response;
+    try {
+      res = await fetch(`${URL_LIVROS}buscar_isbn/${isbn}`);
+    } catch {
+      setBuscando(false);
+      setErro("Servidor indisponível");
+      return;
+    }
+    setBuscando(false);
+
+    if (!res.ok) {
+      setErro(
+      res.status === 404 ? "ISBN não encontrado"
+      : res.status === 422 ? "ISBN inválido: use 10 ou 13 dígitos"
+      : "Não foi possível buscar"
+    );
+    return;
+    }
+
+    const dados = await res.json();
+    setTitulo(dados.titulo ?? "");
+    setAutor(dados.autor ?? "");
+    setAno(dados.ano_publicacao != null ? String(dados.ano_publicacao) : "");
+    setCapa(dados.capa_url ?? null);
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
+    <div>
+      <h1>Biblioteca Pessoal</h1>
+
+      <form onSubmit={salvar}>
+        <input placeholder="Título" value={titulo} onChange={(e) => setTitulo(e.target.value)} required />
+        <input placeholder="Autor" value={autor} onChange={(e) => setAutor(e.target.value)} required />
+        <input placeholder="ISBN (10 ou 13 dígitos)" value={isbn} onChange={(e) => setIsbn(e.target.value)} />
+
+        <button type="button" onClick={buscarIsbn} disabled={buscando}>
+          {buscando ? "Buscando..." : "Buscar por ISBN"}
         </button>
-      </section>
 
-      <div className="ticks"></div>
+        <input placeholder="Ano" type="number" value={ano} onChange={(e) => setAno(e.target.value)} />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+        {capa && <img src={capa} alt="Capa do livro" width={100} />}
+        
+        <button type="submit">
+          {editandoId !== null ? "Salvar alterações" : "Cadastrar"}
+        </button>
+        {editandoId !== null && (
+          <button type="button" onClick={limparFormulario}>Cancelar</button>
+        )}
+        {erro && <p>{erro}</p>}
+      </form>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <ul>
+        {livros.map((livro) => (
+          <li key={livro.livro_id}>
+            <strong>{livro.titulo}</strong> - {livro.autor}
+            {livro.ano_publicacao != null && ` (${livro.ano_publicacao})`}
+            <button onClick={() => excluir(livro.livro_id)}>Excluir</button>
+            <button onClick={() => editar(livro)}>Editar</button>
+            <button onClick={() => setLivroSelecionado(livro)}>Avaliações</button>
+          </li>
+        ))}
+      </ul>
+      {livroSelecionado && (
+        <Avaliacoes
+          key={livroSelecionado.livro_id}
+          livroId={livroSelecionado.livro_id}
+          titulo={livroSelecionado.titulo}
+        />
+      )}
+    </div>
+  );
 }
 
-export default App
+export default App;

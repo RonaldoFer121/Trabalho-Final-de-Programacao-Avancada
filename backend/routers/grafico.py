@@ -7,8 +7,10 @@ from models.avaliacoes import Review
 router = APIRouter(prefix="/grafico", tags= ["Grafico"])
 
 @router.get("/estatistica")
-async def gerar_grafico(session: SessionDep):
+async def gerar_grafico(session: SessionDep, livro_id: int | None = None):
     consulta = select(Review.nota, func.count()).group_by(Review.nota)
+    if livro_id is not None:
+        consulta = consulta.where(Review.livro_id == livro_id)
     resultado = session.exec(consulta).all()
     contagem = dict(resultado)
     resposta =[]

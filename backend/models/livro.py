@@ -1,8 +1,4 @@
-
-from datetime import date
-from typing import Optional
 from pydantic import Field as PyField
-
 from sqlmodel import Field, SQLModel
 
 isbn_pattern = r"^(\d{10}|\d{13})$"
