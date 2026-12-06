@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Avaliacoes from "./avaliacoes";
+import Grafico from "./Grafico";
 
 type Livro = {
   livro_id: number;
@@ -22,6 +23,7 @@ function App() {
   const [capa, setCapa] = useState<string | null>(null);
   const [buscando, setBuscando] = useState(false);
   const [livroSelecionado, setLivroSelecionado] = useState<Livro | null>(null);
+  const [versao, setVersao] = useState(0);
 
   function carregarLivros() {
     fetch(URL_LIVROS)
@@ -103,12 +105,17 @@ function App() {
     setBuscando(false);
 
     if (!res.ok) {
-      setErro(
-      res.status === 404 ? "ISBN não encontrado"
-      : res.status === 422 ? "ISBN inválido: use 10 ou 13 dígitos"
-      : "Não foi possível buscar"
-    );
-    return;
+      if (res.status === 422) {
+        setErro(`Erro ${res.status}: ISBN inválido, use 10 ou 13 dígitos`);
+        return;
+      }
+      const corpoErro = await res.json().catch(() => null);
+      const motivo =
+        typeof corpoErro?.detail === "string"
+          ? corpoErro.detail
+          : "Não foi possível buscar";
+      setErro(`Erro ${res.status}: ${motivo}`);
+      return;
     }
 
     const dados = await res.json();
@@ -122,46 +129,69 @@ function App() {
     <div>
       <h1>Biblioteca Pessoal</h1>
 
-      <form onSubmit={salvar}>
-        <input placeholder="Título" value={titulo} onChange={(e) => setTitulo(e.target.value)} required />
-        <input placeholder="Autor" value={autor} onChange={(e) => setAutor(e.target.value)} required />
-        <input placeholder="ISBN (10 ou 13 dígitos)" value={isbn} onChange={(e) => setIsbn(e.target.value)} />
+      <form className="form-livro" onSubmit={salvar}>
+        <div className="campos">
+          <div className="linha-isbn">
+            <input
+              placeholder="ISBN (10 ou 13 dígitos)"
+              value={isbn}
+              onChange={(e) => setIsbn(e.target.value)}
+            />
+            <button type="button" onClick={buscarIsbn} disabled={buscando}>
+              {buscando ? "Buscando..." : "Buscar por ISBN"}
+            </button>
+          </div>
 
-        <button type="button" onClick={buscarIsbn} disabled={buscando}>
-          {buscando ? "Buscando..." : "Buscar por ISBN"}
-        </button>
+          <input placeholder="Título" value={titulo} onChange={(e) => setTitulo(e.target.value)} required />
+          <input placeholder="Autor" value={autor} onChange={(e) => setAutor(e.target.value)} required />
+          <input placeholder="Ano" type="number" value={ano} onChange={(e) => setAno(e.target.value)} />
 
-        <input placeholder="Ano" type="number" value={ano} onChange={(e) => setAno(e.target.value)} />
+          <div className="botoes">
+            <button type="submit">
+              {editandoId !== null ? "Salvar alterações" : "Cadastrar"}
+            </button>
+            {editandoId !== null && (
+              <button type="button" onClick={limparFormulario}>Cancelar</button>
+            )}
+          </div>
 
-        {capa && <img src={capa} alt="Capa do livro" width={100} />}
-        
-        <button type="submit">
-          {editandoId !== null ? "Salvar alterações" : "Cadastrar"}
-        </button>
-        {editandoId !== null && (
-          <button type="button" onClick={limparFormulario}>Cancelar</button>
-        )}
-        {erro && <p>{erro}</p>}
+          {erro && <p className="erro">{erro}</p>}
+        </div>
+
+        {capa && <img className="capa" src={capa} alt="Capa do livro" />}
       </form>
 
-      <ul>
-        {livros.map((livro) => (
-          <li key={livro.livro_id}>
-            <strong>{livro.titulo}</strong> - {livro.autor}
-            {livro.ano_publicacao != null && ` (${livro.ano_publicacao})`}
-            <button onClick={() => excluir(livro.livro_id)}>Excluir</button>
-            <button onClick={() => editar(livro)}>Editar</button>
-            <button onClick={() => setLivroSelecionado(livro)}>Avaliações</button>
-          </li>
-        ))}
-      </ul>
+      <div className="painel">
+        <h2>Lista de livros</h2>
+        {livros.length === 0 ? (
+          <p>Nenhum livro cadastrado ainda.</p>
+        ) : (
+          <ul>
+            {livros.map((livro) => (
+              <li key={livro.livro_id}>
+                <span>
+                  <strong>{livro.titulo}</strong> - {livro.autor}
+                  {livro.ano_publicacao != null && ` (${livro.ano_publicacao})`}
+                </span>
+                <div className="acoes">
+                  <button onClick={() => setLivroSelecionado(livro)}>Avaliações</button>
+                  <button onClick={() => editar(livro)}>Editar</button>
+                  <button className="perigo" onClick={() => excluir(livro.livro_id)}>Excluir</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       {livroSelecionado && (
         <Avaliacoes
           key={livroSelecionado.livro_id}
           livroId={livroSelecionado.livro_id}
           titulo={livroSelecionado.titulo}
+          aoMudar={() => setVersao((v) => v + 1)}
         />
       )}
+      <Grafico livros={livros} versao={versao} />
     </div>
   );
 }

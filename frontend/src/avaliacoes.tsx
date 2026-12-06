@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import Grafico from "./Grafico";
+
 
 
 type Avaliacao = {
@@ -13,17 +13,17 @@ type Avaliacao = {
 type Props = {
   livroId: number;
   titulo: string;
+  aoMudar: () => void;
 };
 
 const URL_REVIEW = "http://127.0.0.1:8000/review/";
 
-function Avaliacoes({livroId, titulo}: Props) {
+function Avaliacoes({livroId, titulo, aoMudar}: Props) {
   const [avaliacoes, setAvaliacoes] = useState<Avaliacao[]>([]);
   const [nota, setNota] = useState("5");
   const [comentario, setComentario] = useState("");
   const [editandoId, setEditandoId] = useState<number | null>(null);
   const [erro, setErro] = useState("");
-  const [versao, setVersao] = useState(0);
 
   function carregar() {
     fetch(`${URL_REVIEW}?livro_id=${livroId}`)
@@ -74,18 +74,18 @@ function Avaliacoes({livroId, titulo}: Props) {
 
     limpar();
     carregar();
-    setVersao((v) => v + 1);
+    aoMudar();
   }
 
   async function excluir(id: number) {
     if (!confirm("Excluir esta avaliação?")) return;
     await fetch(`${URL_REVIEW}${id}`, { method: "DELETE" });
     carregar();
-    setVersao((v) => v + 1);
+    aoMudar();
   }
 
   return (
-    <div>
+    <div className="painel">
       <h2>Avaliações de {titulo}</h2>
 
       <form onSubmit={salvar}>
@@ -111,13 +111,14 @@ function Avaliacoes({livroId, titulo}: Props) {
       <ul>
         {avaliacoes.map((a) => (
           <li key={a.review_id}>
-            Nota {a.nota}/5 - {a.comentario} ({a.data})
-            <button onClick={() => editar(a)}>Editar</button>
-            <button onClick={() => excluir(a.review_id)}>Excluir</button>
+            <span>Nota {a.nota}/5 - {a.comentario} ({a.data})</span>
+            <div className="acoes">
+              <button onClick={() => editar(a)}>Editar</button>
+              <button className="perigo" onClick={() => excluir(a.review_id)}>Excluir</button>
+            </div>
           </li>
         ))}
       </ul>
-      <Grafico versao={versao} livroId={livroId} titulo={`Notas de ${titulo}`} />
     </div>
   );
 }
